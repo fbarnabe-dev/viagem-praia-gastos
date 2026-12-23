@@ -114,6 +114,7 @@ function start(code) {
 
   window.claude = { use: async n => (n === 'db' ? db : n === 'user' ? user : null) };
   window.__praia = {
+    sha,
     unlockAdmin: async pw => {
       try {
         const s = await F.getDoc(adminRef(code));

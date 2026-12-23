@@ -35,9 +35,11 @@ service cloud.firestore {
 
       match /members/{id} {
         allow read, delete: if true;
-        allow create, update: if d().keys().hasOnly(['name', 'createdAt', 'pix'])
+        allow create, update: if d().keys().hasOnly(['name', 'createdAt', 'pix', 'pinHash', 'pinSalt'])
           && isStr('name', 40) && d().name.size() > 0
-          && (!('pix' in d()) || isStr('pix', 100));
+          && (!('pix' in d()) || isStr('pix', 100))
+          && (!('pinHash' in d()) || d().pinHash == null || isStr('pinHash', 64))
+          && (!('pinSalt' in d()) || d().pinSalt == null || isStr('pinSalt', 32));
       }
 
       match /expenses/{id} {

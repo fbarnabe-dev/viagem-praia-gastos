@@ -197,6 +197,15 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
     <button class="sec" id="admCancel" type="button" style="width:100%;margin-top:8px">Cancelar</button>
   </div>
 </div>
+<div class="modal" id="pinModal" hidden>
+  <div class="card" style="width:min(420px,100%);margin:0">
+    <h2 id="pinTitle"></h2><div id="pinHint" style="font-size:13px;color:var(--mut)"></div>
+    <label for="pin1">PIN (4 números)</label><input id="pin1" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+    <div id="pin2wrap"><label for="pin2">Repita o PIN</label><input id="pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+    <button class="pri" id="pinOk" type="button">Confirmar</button>
+    <button class="sec" id="pinCancel" type="button" style="width:100%;margin-top:8px">Cancelar</button>
+  </div>
+</div>
 <div class="err" id="offBar" style="background:#7c2d12" role="status">Sem conexão. O que você lançar fica guardado no celular e é enviado quando a internet voltar.</div>
 <div class="err" id="undoBar" style="background:#134e4a;align-items:center;justify-content:space-between" role="status"></div>
 <div class="err" id="err" role="alert"></div>

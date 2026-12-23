@@ -38,6 +38,7 @@ function compute(){
 
 /* ---------- render ---------- */
 function render(){
+  enforceMe();
   const c=compute();
   $('total').textContent=fmt(c.total);
   const ready=S.loaded.m&&S.loaded.e&&S.loaded.p;
@@ -127,7 +128,7 @@ function renderAcerto(c){
   if(!S.armedClose)$('closeBtn').textContent=S.closed?'Reabrir viagem':'Encerrar viagem';
   $('closeBtn').hidden=!S.isOwner;$('admLink').hidden=S.isOwner;
 }
-const LOGV={add:['➕','lançou'],edit:['✏️','editou'],delete:['🗑️','apagou'],pay:['💸','registrou acerto'],unpay:['↩️','desfez acerto'],close:['🔒','encerrou a viagem'],reopen:['🔓','reabriu a viagem'],'person+':['👤','adicionou pessoa'],'person-':['👤','removeu pessoa'],rename:['👤','renomeou pessoa'],restore:['♻️','restaurou gasto'],purge:['🗑️','apagou de vez']};
+const LOGV={add:['➕','lançou'],edit:['✏️','editou'],delete:['🗑️','apagou'],pay:['💸','registrou acerto'],unpay:['↩️','desfez acerto'],close:['🔒','encerrou a viagem'],reopen:['🔓','reabriu a viagem'],'person+':['👤','adicionou pessoa'],'person-':['👤','removeu pessoa'],rename:['👤','renomeou pessoa'],restore:['♻️','restaurou gasto'],pin:['🔒','criou o PIN de'],pinreset:['🔓','zerou o PIN de'],purge:['🗑️','apagou de vez']};
 let logQ=Promise.resolve();
 function logEvent(action,detail){
   return logQ=logQ.then(async()=>{
@@ -250,7 +251,9 @@ function renderPeople(){
   const box=$('people');
   if(!S.members.length){box.replaceChildren(el('div',{class:'empty'},S.loaded.m?'Ninguém ainda.':'Carregando…'));return}
   box.replaceChildren(...S.members.map(m=>el('div',{class:'item'},
-    el('div',{class:'body'},el('div',{class:'t'},m.name+(m.id===S.me?' (você)':'')),el('div',{class:'m'},m.pix?'Pix: '+m.pix:'sem chave Pix')),
+    el('div',{class:'body'},el('div',{class:'t'},m.name+(m.id===S.me?' (você)':'')),el('div',{class:'m'},(m.pix?'Pix: '+m.pix:'sem chave Pix')+' · '+(m.pinHash?'🔒 PIN ativo':'sem PIN'))),
+    (m.id===S.me&&!m.pinHash&&S.canWrite)?el('button',{class:'lnk',onclick:()=>openPin(m,'set')},'criar PIN'):null,
+    (S.isOwner&&S.canWrite&&m.pinHash)?el('button',{class:'lnk',onclick:ev=>{const b=ev.currentTarget;if(S.armed==='z'+m.id){S.armed=null;write(async()=>{await S.db.doc('members/'+m.id).update({pinHash:null,pinSalt:null});await logEvent('pinreset',m.name)})}else{S.armed='z'+m.id;b.textContent='Zerar mesmo?';setTimeout(()=>{if(S.armed==='z'+m.id){S.armed=null;b.textContent='zerar PIN'}},3500)}}},'zerar PIN'):null,
     canEdit()?el('button',{class:'lnk',onclick:()=>startRename(m)},'renomear'):null,
     canEdit()?el('button',{class:'lnk',onclick:()=>{
       const used=S.expenses.concat(S.trash).some(e=>e.paidBy===m.id||(e.split||[]).includes(m.id))||S.payments.some(p=>p.from===m.id||p.to===m.id);
@@ -264,7 +267,47 @@ document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()
   document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));
   for(const t of['gastos','acerto','pessoas','historico'])$('p-'+t).hidden=t!==S.tab;
 }));
-$('me').addEventListener('change',e=>{S.me=e.target.value||null;lsSet('praia.me.'+window.__GROUP,S.me||'');if(S.me){$('paidby').value=S.me;$('pixWho').value=S.me;fillPix()}renderPeople()});
+function applyMe(id){
+  S.me=id||null;lsSet('praia.me.'+window.__GROUP,S.me||'');lsSet('praia.pinok.'+window.__GROUP,S.me||'');
+  if(S.me){$('paidby').value=S.me;$('pixWho').value=S.me;fillPix()}
+  $('me').value=S.me||'';renderPeople();
+}
+function enforceMe(){
+  if(!S.loaded.m||!S.me)return;
+  const m=S.members.find(x=>x.id===S.me);
+  if(!m||(m.pinHash&&lsGet('praia.pinok.'+window.__GROUP)!==S.me)){S.me=null;lsSet('praia.me.'+window.__GROUP,'')}
+}
+$('me').addEventListener('change',e=>{
+  const id=e.target.value||null;
+  if(!id){applyMe(null);return}
+  const m=S.members.find(x=>x.id===id);if(!m)return;
+  if(lsGet('praia.pinok.'+window.__GROUP)===id){applyMe(id);return}
+  openPin(m,m.pinHash?'verify':'set');
+});
+function openPin(m,mode){
+  S.pin={id:m.id,mode};
+  $('pinTitle').textContent=mode==='set'?'Crie um PIN para '+m.name:'PIN de '+m.name;
+  $('pinHint').textContent=mode==='set'?'Quatro números. Você vai usá-lo para entrar com este nome em outros aparelhos. Se esquecer, o administrador pode zerar.':'Digite o PIN para entrar com este nome.';
+  $('pin2wrap').hidden=mode!=='set';$('pin1').value='';$('pin2').value='';$('pinModal').hidden=false;$('pin1').focus();
+}
+function closePin(){$('pinModal').hidden=true;S.pin=null;$('me').value=S.me||''}
+$('pinCancel').addEventListener('click',closePin);
+$('pinOk').addEventListener('click',async()=>{
+  const p=S.pin;if(!p)return;const m=S.members.find(x=>x.id===p.id);if(!m)return closePin();
+  const pin=$('pin1').value;
+  if(!/^\d{4}$/.test(pin))return showErr('O PIN tem 4 números.');
+  const H=(salt)=>window.__praia.sha([salt,window.__GROUP,m.id,pin].join('|'));
+  if(p.mode==='set'){
+    if(pin!==$('pin2').value)return showErr('Os dois PINs não são iguais.');
+    const salt=Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,'0')).join('');
+    const hash=await H(salt);
+    await write(async()=>{await S.db.doc('members/'+m.id).update({pinSalt:salt,pinHash:hash})});
+    S.pin=null;$('pinModal').hidden=true;applyMe(m.id);logEvent('pin',m.name);
+  }else{
+    if((await H(m.pinSalt))!==m.pinHash)return showErr('PIN incorreto.');
+    S.pin=null;$('pinModal').hidden=true;applyMe(m.id);
+  }
+});
 $('pixWho').addEventListener('change',fillPix);
 $('cancelBtn').addEventListener('click',endEdit);
 function openAdm(){$('admPw').value='';$('admModal').hidden=false;$('admPw').focus()}
