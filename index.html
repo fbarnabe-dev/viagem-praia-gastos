@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a8fa8">
+<title>Gastos da Viagem à Praia</title>
+<style>
+:root{--bg:#f3f8fa;--card:#fff;--ink:#12303a;--mut:#5d7882;--line:#d9e6ea;--brand:#0a8fa8;--brand-ink:#fff;--sand:#f6e7c1;--pos:#12805c;--neg:#c2410c;--r:14px}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1b20;--card:#14272e;--ink:#e6f2f5;--mut:#8fb0ba;--line:#24404a;--brand:#27b4cf;--brand-ink:#04222a;--sand:#3a3320;--pos:#4fd1a0;--neg:#fb923c}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+.wrap{max-width:720px;margin:0 auto;padding:14px 14px 60px}
+header{background:linear-gradient(135deg,#0a8fa8,#16b3a0);color:#fff;border-radius:var(--r);padding:16px;margin-bottom:12px}
+header h1{margin:0 0 4px;font-size:20px}
+header .tot{font-size:30px;font-weight:700}
+header .sub{opacity:.9;font-size:13px}
+header .me{margin-top:10px;display:flex;gap:8px;align-items:center;font-size:14px}
+header select{flex:1;max-width:220px}
+nav{display:flex;gap:6px;margin-bottom:12px}
+nav button{flex:1;padding:10px 2px;font-size:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+nav button[aria-selected=true]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:16px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+button.pri{width:100%;margin-top:14px;padding:12px;border:0;border-radius:10px;background:var(--brand);color:var(--brand-ink);font:inherit;font-weight:700;cursor:pointer}
+button.sec{padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+button.lnk{border:0;background:none;color:var(--mut);cursor:pointer;font:inherit;font-size:13px;padding:4px}
+button:disabled,input:disabled,select:disabled{opacity:.5;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:flex;align-items:center;gap:6px;margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:14px;cursor:pointer;background:var(--bg)}
+.chips input{width:auto;margin:0}
+.chips label.on{background:var(--sand);border-color:#e0c36b}
+.item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item .ic{font-size:22px;width:30px;text-align:center}
+.item .body{flex:1;min-width:0}
+.item .t{font-weight:600;overflow-wrap:anywhere}
+.item .m{font-size:13px;color:var(--mut)}
+.item .v{font-weight:700;white-space:nowrap}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:right;padding:6px 4px;border-top:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600;border-top:0}
+.empty{color:var(--mut);text-align:center;padding:14px 0;font-size:14px}
+.note{background:var(--sand);border-radius:10px;padding:10px;font-size:13px;margin-bottom:12px}
+.err{position:fixed;left:12px;right:12px;bottom:12px;background:#7f1d1d;color:#fff;padding:12px;border-radius:10px;display:none;z-index:9}
+pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;margin:8px 0}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;gap:10px}.modal img{max-width:100%;max-height:82vh;border-radius:10px;background:#fff}
+.sub3{font-weight:700;margin:14px 0 4px;font-size:14px}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--brand)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap" id="gate" hidden>
+  <header><h1>🏖️ Gastos da Viagem</h1><div class="sub">Entre no grupo para ver e lançar os gastos.</div></header>
+  <div class="card">
+    <h2>Entrar com o código</h2>
+    <div id="gateMsg" class="note" hidden></div>
+    <label for="gcode">Código do grupo</label>
+    <input id="gcode" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <button class="pri" id="gjoin" type="button">Entrar</button>
+  </div>
+  <div class="card">
+    <h2>Criar um grupo novo</h2>
+    <div style="font-size:13px;color:var(--mut)">Só para quem organiza a viagem. Os amigos entram pelo link que você mandar.</div>
+    <label for="gpw">Senha de administrador (usada para encerrar a viagem)</label>
+    <input id="gpw" type="password" autocomplete="new-password">
+    <button class="sec" id="gcreate" type="button" style="width:100%;margin-top:12px">Criar grupo</button>
+    <div id="gcreated" hidden>
+      <div class="note" style="margin-top:12px">Grupo criado! Guarde este link: quem tiver o link entra no grupo.</div>
+      <pre id="gnew"></pre>
+      <button class="sec" id="gcopy" type="button">Copiar link</button>
+      <button class="pri" id="gopen" type="button">Abrir o grupo</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="appWrap" hidden>
+  <header>
+    <h1>🏖️ Gastos da Viagem</h1>
+    <div class="tot" id="total">R$ 0,00</div>
+    <div class="sub" id="subtotal">Carregando…</div>
+    <div class="me"><span>Eu sou:</span><select id="me" aria-label="Quem sou eu"></select></div>
+  </header>
+
+  <div id="banner" class="note" hidden></div>
+
+  <nav role="tablist">
+    <button role="tab" data-tab="gastos" aria-selected="true">Gastos</button>
+    <button role="tab" data-tab="acerto" aria-selected="false">Acerto</button>
+    <button role="tab" data-tab="pessoas" aria-selected="false">Pessoas</button>
+    <button role="tab" data-tab="historico" aria-selected="false">Histórico</button>
+  </nav>
+
+  <section id="p-gastos">
+    <form class="card" id="form" autocomplete="off">
+      <h2 id="formTitle">➕ Novo gasto</h2>
+      <label for="desc">O que foi?</label>
+      <input id="desc" placeholder="Ex.: Mercado, gasolina, pizza…" maxlength="80">
+      <div class="row">
+        <div><label for="amount">Valor (R$)</label><input id="amount" inputmode="decimal" placeholder="0,00"></div>
+        <div><label for="date">Data</label><input id="date" type="date"></div>
+      </div>
+      <div class="row">
+        <div><label for="paidby">Quem pagou?</label><select id="paidby"></select></div>
+        <div><label for="cat">Categoria</label>
+          <select id="cat">
+            <option value="mercado">🛒 Mercado</option>
+            <option value="bebida">🍺 Bebidas</option>
+            <option value="carro">🚗 Carro/Aluguel</option>
+            <option value="comida">🍽️ Restaurante/Bar</option>
+            <option value="transporte">⛽ Combustível/Pedágio</option>
+            <option value="hospedagem">🏠 Hospedagem</option>
+            <option value="passeio">🏄 Passeio/Lazer</option>
+            <option value="outros">📦 Outros</option>
+          </select></div>
+      </div>
+      <label>Dividir entre <button type="button" class="lnk" id="allBtn">todos</button><button type="button" class="lnk" id="noneBtn">nenhum</button></label>
+      <div class="chips" id="chips"></div>
+      <label for="receipt">Comprovante (foto ou print, opcional)</label>
+      <input id="receipt" type="file" accept="image/*">
+      <div id="rcPrev" style="margin-top:8px"></div>
+      <div id="dupBox" class="note" hidden></div>
+      <button class="pri" id="addBtn" type="submit">Lançar gasto</button>
+      <button type="button" class="sec" id="cancelBtn" hidden style="width:100%;margin-top:8px">Cancelar edição</button>
+    </form>
+    <div class="card"><h2>Lançamentos</h2><div id="list"></div></div>
+    <div class="card" id="trashCard" hidden><h2 id="trashTitle">🗑️ Lixeira</h2><div style="font-size:13px;color:var(--mut)">Gastos apagados ficam aqui e podem ser restaurados. Eles não entram nas contas.</div><div id="trashList"></div></div>
+  </section>
+
+  <section id="p-acerto" hidden>
+    <div class="card"><h2>Resumo por pessoa</h2><div id="balances"></div></div>
+    <div class="card"><h2>💸 Quem paga quem</h2><div id="transfers"></div></div>
+    <div class="card"><h2>🧾 Extrato por pessoa</h2><select id="exWho" aria-label="Pessoa"></select><div id="extrato" style="margin-top:10px"></div></div>
+    <div class="card"><h2>Acertos já feitos</h2><div id="payments"></div></div>
+    <div class="card"><h2>Gastos por categoria</h2><div id="cats"></div></div>
+    <div class="card"><h2>Resumo para copiar</h2><pre id="summary"></pre><button class="sec" id="copyBtn">Copiar resumo</button></div>
+    <div class="card"><h2>🔒 Encerrar viagem</h2><div class="m" id="closeInfo" style="font-size:13px;color:var(--mut)"></div><button class="sec" id="closeBtn" style="margin-top:10px"></button></div>
+  </section>
+
+  <section id="p-historico" hidden>
+    <div class="card"><h2>Histórico de alterações</h2>
+      <div style="font-size:13px;color:var(--mut)">Quem lançou, editou ou apagou cada coisa. O nome vem da opção "Eu sou" de cada pessoa. Cada aparelho grava no próprio registro.</div>
+      <div id="logList"></div></div>
+  </section>
+
+  <section id="p-pessoas" hidden>
+    <form class="card" id="pform" autocomplete="off">
+      <h2 id="pTitle">Adicionar participante</h2>
+      <div class="row"><input id="pname" placeholder="Nome" maxlength="30"><button class="sec" type="submit" id="paddBtn" style="flex:0 0 auto">Adicionar</button><button class="sec" type="button" id="pcancel" hidden style="flex:0 0 auto">Cancelar</button></div>
+    </form>
+    <div class="card"><h2>🔗 Link do grupo</h2>
+      <div style="font-size:13px;color:var(--mut)">Mande este link aos amigos. Ele já leva o código do grupo. Quem tiver o link consegue ver e lançar gastos.</div>
+      <pre id="grpLink"></pre><button class="sec" id="copyLink" type="button">Copiar link</button></div>
+    <form class="card" id="bulkform" autocomplete="off">
+      <h2>Adicionar várias pessoas</h2>
+      <div style="font-size:13px;color:var(--mut)">Um nome por linha (ou separados por vírgula).</div>
+      <textarea id="bulk" rows="4" style="margin-top:8px"></textarea>
+      <button class="sec" id="bulkBtn" type="submit" style="width:100%;margin-top:10px">Adicionar todas</button>
+    </form>
+    <form class="card" id="pixform" autocomplete="off">
+      <h2>Chave Pix</h2>
+      <div style="font-size:13px;color:var(--mut)">Quem vai receber cadastra a chave. Ela aparece para todos na aba Acerto.</div>
+      <label for="pixWho">Pessoa</label><select id="pixWho"></select>
+      <label for="pixKey">Chave (e-mail, telefone ou aleatória)</label><input id="pixKey" maxlength="80">
+      <button class="pri" id="pixBtn" type="submit">Salvar chave</button>
+    </form>
+    <div class="card"><h2>Participantes</h2><div id="people"></div></div>
+  </section>
+</div>
+<div class="modal" id="modal" hidden><img id="modalImg" alt="Comprovante"><button class="sec" id="modalClose" style="background:var(--card)">Fechar</button></div>
+<div class="modal" id="payModal" hidden>
+  <div class="card" style="width:min(420px,100%);margin:0">
+    <h2 id="payTitle"></h2><div id="payHint" style="font-size:13px;color:var(--mut)"></div>
+    <label for="payAmt">Valor pago (R$)</label><input id="payAmt" inputmode="decimal">
+    <button class="pri" id="payOk" type="button">Confirmar acerto</button>
+    <button class="sec" id="payCancel" type="button" style="width:100%;margin-top:8px">Cancelar</button>
+  </div>
+</div>
+<div class="modal" id="admModal" hidden>
+  <div class="card" style="width:min(420px,100%);margin:0">
+    <h2>Senha de administrador</h2><div style="font-size:13px;color:var(--mut)">Necessária para encerrar ou reabrir a viagem.</div>
+    <label for="admPw">Senha</label><input id="admPw" type="password" autocomplete="off">
+    <button class="pri" id="admOk" type="button">Confirmar</button>
+    <button class="sec" id="admCancel" type="button" style="width:100%;margin-top:8px">Cancelar</button>
+  </div>
+</div>
+<div class="err" id="offBar" style="background:#7c2d12" role="status">Sem conexão. O que você lançar fica guardado no celular e é enviado quando a internet voltar.</div>
+<div class="err" id="undoBar" style="background:#134e4a;align-items:center;justify-content:space-between" role="status"></div>
+<div class="err" id="err" role="alert"></div>
+
+<script type="module" src="boot.js"></script>
+</body>
+</html>
