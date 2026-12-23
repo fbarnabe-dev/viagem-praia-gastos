@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a8fa8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gastos">
 <title>Gastos da Viagem à Praia</title>
 <style>
 :root{--bg:#f3f8fa;--card:#fff;--ink:#12303a;--mut:#5d7882;--line:#d9e6ea;--brand:#0a8fa8;--brand-ink:#fff;--sand:#f6e7c1;--pos:#12805c;--neg:#c2410c;--r:14px}
@@ -140,7 +146,8 @@ pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);borde
     <div class="card"><h2>Acertos já feitos</h2><div id="payments"></div></div>
     <div class="card"><h2>Gastos por categoria</h2><div id="cats"></div></div>
     <div class="card"><h2>Resumo para copiar</h2><pre id="summary"></pre><button class="sec" id="copyBtn">Copiar resumo</button></div>
-    <div class="card"><h2>🔒 Encerrar viagem</h2><div class="m" id="closeInfo" style="font-size:13px;color:var(--mut)"></div><button class="sec" id="closeBtn" style="margin-top:10px"></button></div>
+    <div class="card"><h2>🔒 Encerrar viagem</h2><div class="m" id="closeInfo" style="font-size:13px;color:var(--mut)"></div><button class="sec" id="closeBtn" style="margin-top:10px"></button>
+    <button class="lnk" id="admLink" type="button">Sou o administrador</button></div>
   </section>
 
   <section id="p-historico" hidden>

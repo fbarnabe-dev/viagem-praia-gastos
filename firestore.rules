@@ -1,0 +1,74 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /groups/{gid} {
+
+      function d() { return request.resource.data; }
+      function isStr(f, n) { return d()[f] is string && d()[f].size() <= n; }
+      function isMoney(f) { return d()[f] is int && d()[f] > 0 && d()[f] <= 100000000; }
+      function adminVerifier() {
+        return get(/databases/$(database)/documents/groups/$(gid)/meta/admin).data.verifier;
+      }
+
+      // Dados do administrador: criados uma vez e nunca alterados.
+      match /meta/admin {
+        allow read: if true;
+        allow create: if d().keys().hasOnly(['verifier', 'salt', 'createdAt'])
+                      && isStr('verifier', 64) && isStr('salt', 64) && d().createdAt is number;
+      }
+
+      // Encerrar/reabrir a viagem: exige a chave do administrador (enviada num
+      // documento que ninguém consegue ler) gravada no mesmo lote.
+      match /meta/trip {
+        allow read: if true;
+        allow create, update: if d().keys().hasOnly(['closed', 'at', 'by', 'cmd'])
+          && d().closed is bool && isStr('cmd', 40)
+          && !exists(/databases/$(database)/documents/groups/$(gid)/adminCmd/$(d().cmd))
+          && existsAfter(/databases/$(database)/documents/groups/$(gid)/adminCmd/$(d().cmd))
+          && hashing.sha256(
+               getAfter(/databases/$(database)/documents/groups/$(gid)/adminCmd/$(d().cmd)).data.k.toUtf8()
+             ).toHexString().lower() == adminVerifier();
+      }
+      match /adminCmd/{id} {
+        allow create: if d().keys().hasOnly(['k', 'at']) && isStr('k', 64) && d().k.size() == 64 && d().at is number;
+      }
+
+      match /members/{id} {
+        allow read, delete: if true;
+        allow create, update: if d().keys().hasOnly(['name', 'createdAt', 'pix'])
+          && isStr('name', 40) && d().name.size() > 0
+          && (!('pix' in d()) || isStr('pix', 100));
+      }
+
+      match /expenses/{id} {
+        allow read, delete: if true;
+        allow create, update: if d().keys().hasOnly(['desc', 'amount', 'paidBy', 'split', 'cat', 'date', 'createdAt',
+                                                      'by', 'hasReceipt', 'editedBy', 'editedAt', 'deleted', 'deletedAt', 'deletedBy'])
+          && isStr('desc', 200) && isMoney('amount') && isStr('paidBy', 60)
+          && d().split is list && d().split.size() <= 100
+          && isStr('cat', 20) && isStr('date', 10);
+      }
+
+      match /payments/{id} {
+        allow read, delete: if true;
+        allow create, update: if d().keys().hasOnly(['from', 'to', 'amount', 'at'])
+          && isStr('from', 60) && isStr('to', 60) && isMoney('amount');
+      }
+
+      match /receipts/{id} {
+        allow read, delete: if true;
+        allow create, update: if d().keys().hasOnly(['img', 'at', 'by'])
+          && d().img is string && d().img.size() <= 400000
+          && d().img.matches('data:image/jpeg;base64,.*');
+      }
+
+      // Histórico: ninguém apaga o documento, e a lista não pode ser esvaziada.
+      match /hist/{id} {
+        allow read: if true;
+        allow create: if d().keys().hasOnly(['entries']) && d().entries is list && d().entries.size() <= 1000;
+        allow update: if d().keys().hasOnly(['entries']) && d().entries is list && d().entries.size() <= 1000
+          && d().entries.size() >= resource.data.entries.size() - 5;
+      }
+    }
+  }
+}

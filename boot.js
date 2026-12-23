@@ -48,6 +48,10 @@ function showGate(msg) {
   if (msg) { m.textContent = msg; m.hidden = false; } else { m.hidden = true; }
 }
 
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+
 function loadApp() {
   const s = document.createElement('script');
   s.src = 'app.js';
@@ -101,10 +105,10 @@ function start(code) {
 
   let dev = lsGet('praia.dev');
   if (!dev) { dev = crypto.randomUUID(); lsSet('praia.dev', dev); }
-  const admKey = 'praia.adm.' + code;
+  const admKey = 'praia.adm.' + code; // guarda a chave do administrador neste aparelho
   const user = {
     can: async () => true,
-    isOwner: async () => lsGet(admKey) === '1',
+    isOwner: async () => !!lsGet(admKey),
     id: async () => dev,
   };
 
@@ -114,11 +118,23 @@ function start(code) {
       try {
         const s = await F.getDoc(adminRef(code));
         if (!s.exists()) return false;
-        const { hash, salt } = s.data();
-        if ((await sha(salt + pw)) !== hash) return false;
-        lsSet(admKey, '1');
+        const { verifier, salt } = s.data();
+        const k = await sha(salt + pw);
+        if ((await sha(k)) !== verifier) return false;
+        lsSet(admKey, k);
         return true;
       } catch (e) { return false; }
+    },
+    // Encerrar/reabrir: o banco só aceita se a chave do administrador for enviada
+    // junto, num documento que ninguém consegue ler.
+    setTrip: async (closed, by) => {
+      const k = lsGet(admKey);
+      if (!k) throw new Error('sem chave de administrador');
+      const cmd = randomCode(24);
+      const b = F.writeBatch(fs);
+      b.set(F.doc(fs, P + 'adminCmd/' + cmd), { k, at: Date.now() });
+      b.set(F.doc(fs, P + 'meta/trip'), { closed: !!closed, at: Date.now(), by: by || null, cmd });
+      b.commit().catch(report);
     },
   };
 
@@ -128,6 +144,7 @@ function start(code) {
 }
 
 async function join(code, saved) {
+  if (String(code).includes('#')) code = String(code).split('#').pop(); // aceita o link inteiro
   code = norm(code);
   if (!code) return showGate('Digite o código do grupo.');
   const ex = await groupExists(code);
@@ -146,8 +163,9 @@ $('gcreate').addEventListener('click', async () => {
   const btn = $('gcreate'); btn.disabled = true;
   try {
     const code = randomCode(24), salt = randomCode(16);
-    await F.setDoc(adminRef(code), { hash: await sha(salt + pw), salt, createdAt: Date.now() });
-    lsSet('praia.adm.' + code, '1');
+    const k = await sha(salt + pw);
+    await F.setDoc(adminRef(code), { verifier: await sha(k), salt, createdAt: Date.now() });
+    lsSet('praia.adm.' + code, k);
     created = code;
     $('gnew').textContent = location.origin + location.pathname + '#' + code;
     $('gcreated').hidden = false;

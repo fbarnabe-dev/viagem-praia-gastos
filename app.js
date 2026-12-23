@@ -123,10 +123,9 @@ function renderAcerto(c){
   $('cats').replaceChildren(...(rows.length?rows.map(([k,v])=>el('div',{style:'margin:10px 0'},
     el('div',{style:'display:flex;justify-content:space-between;gap:8px;font-size:14px'},el('span',{},CATS[k][0]+' '+CATS[k][1]),el('b',{},fmt(v)+' · '+Math.round(v*100/c.total)+'%')),
     el('div',{class:'bar'},el('i',{style:'width:'+(v*100/c.total).toFixed(1)+'%'})))):[el('div',{class:'empty'},'Sem gastos.')]));
-  $('closeInfo').textContent=S.closed?'Viagem encerrada. Lançamentos e acertos estão travados.':'Quando todos tiverem acertado, encerre para travar os valores.';
+  $('closeInfo').textContent=!S.isOwner?'Só o administrador do grupo pode encerrar ou reabrir a viagem.':S.closed?'Viagem encerrada. Lançamentos e acertos estão travados.':'Quando todos tiverem acertado, encerre para travar os valores.';
   if(!S.armedClose)$('closeBtn').textContent=S.closed?'Reabrir viagem':'Encerrar viagem';
-  $('closeBtn').disabled=!S.canWrite;
-  if(!S.isOwner)$('closeInfo').textContent+=' Exige a senha de administrador.';
+  $('closeBtn').hidden=!S.isOwner;$('admLink').hidden=S.isOwner;
 }
 const LOGV={add:['➕','lançou'],edit:['✏️','editou'],delete:['🗑️','apagou'],pay:['💸','registrou acerto'],unpay:['↩️','desfez acerto'],close:['🔒','encerrou a viagem'],reopen:['🔓','reabriu a viagem'],'person+':['👤','adicionou pessoa'],'person-':['👤','removeu pessoa'],rename:['👤','renomeou pessoa'],restore:['♻️','restaurou gasto'],purge:['🗑️','apagou de vez']};
 let logQ=Promise.resolve();
@@ -269,11 +268,12 @@ $('me').addEventListener('change',e=>{S.me=e.target.value||null;lsSet('praia.me.
 $('pixWho').addEventListener('change',fillPix);
 $('cancelBtn').addEventListener('click',endEdit);
 function openAdm(){$('admPw').value='';$('admModal').hidden=false;$('admPw').focus()}
+$('admLink').addEventListener('click',openAdm);
 $('admCancel').addEventListener('click',()=>{$('admModal').hidden=true});
 $('admOk').addEventListener('click',async()=>{
   const ok=await window.__praia.unlockAdmin($('admPw').value);
   if(!ok)return showErr('Senha incorreta.');
-  S.isOwner=true;$('admModal').hidden=true;render();$('closeBtn').click();
+  S.isOwner=true;$('admModal').hidden=true;render();
 });
 $('grpLink').textContent=location.origin+location.pathname+'#'+window.__GROUP;
 $('copyLink').addEventListener('click',ev=>copyText($('grpLink').textContent,ev.currentTarget,'Copiar link'));
@@ -317,7 +317,7 @@ $('closeBtn').addEventListener('click',()=>{
   if(!S.isOwner){openAdm();return}
   const b=$('closeBtn');
   if(!S.armedClose){S.armedClose=true;b.textContent='Toque de novo para confirmar';setTimeout(()=>{S.armedClose=false;render()},3500);return}
-  S.armedClose=false;write(async()=>{const was=S.closed;await S.db.doc('meta/trip').set({closed:!was,at:Date.now(),by:S.me||null});await logEvent(was?'reopen':'close','')});
+  S.armedClose=false;write(async()=>{const was=S.closed;await window.__praia.setTrip(!was,S.me||null);await logEvent(was?'reopen':'close','')});
 });
 $('allBtn').addEventListener('click',()=>{S.excluded.clear();drawChips()});
 $('noneBtn').addEventListener('click',()=>{S.members.forEach(m=>S.excluded.add(m.id));drawChips()});
