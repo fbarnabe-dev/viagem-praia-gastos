@@ -322,7 +322,7 @@ $('pinOk').addEventListener('click',async()=>{
     await write(async()=>{await S.db.doc('members/'+m.id).update({pinSalt:salt,pinHash:hash})});
     S.pin=null;$('pinModal').hidden=true;applyMe(m.id);logEvent('pin',m.name);
   }else{
-    if((await H(m.pinSalt))!==m.pinHash)return showErr('PIN incorreto.');
+    if((await H(m.pinSalt))!==m.pinHash){$('pin1').value='';$('pin1').focus();return showErr('PIN incorreto.')}
     S.pin=null;$('pinModal').hidden=true;applyMe(m.id);
   }
 });
@@ -333,7 +333,7 @@ $('admLink').addEventListener('click',openAdm);
 $('admCancel').addEventListener('click',()=>{$('admModal').hidden=true});
 $('admOk').addEventListener('click',async()=>{
   const ok=await window.__praia.unlockAdmin($('admPw').value);
-  if(!ok)return showErr('Senha incorreta.');
+  if(!ok){$('admPw').value='';$('admPw').focus();return showErr('Senha incorreta.')}
   S.isOwner=true;$('admModal').hidden=true;render();
 });
 $('grpLink').textContent=location.origin+location.pathname+'#'+window.__GROUP;
