@@ -87,12 +87,16 @@ function renderList(c){
     const who=part.length===S.members.length?'todos':part.map(name).join(', ');
     const d=e.date?e.date.split('-').reverse().slice(0,2).join('/'):'';
     const edit=el('button',{class:'lnk',onclick:()=>startEdit(e)},'editar');
+    const canLeave=canEdit()&&!canMod(e)&&!!S.me&&part.includes(S.me)&&part.length>1;
+    const leave=el('button',{class:'lnk',onclick:ev=>{const b=ev.currentTarget;
+      if(S.armed==='l'+e.id){S.armed=null;write(async()=>{await S.db.doc('expenses/'+e.id).update({split:part.filter(x=>x!==S.me),editedBy:S.me,editedAt:Date.now()});await logEvent('edit','"'+(e.desc||'')+'": '+name(S.me)+' saiu da divisão')})}
+      else{S.armed='l'+e.id;b.textContent='Sair da divisão?';setTimeout(()=>{if(S.armed==='l'+e.id){S.armed=null;b.textContent='não participo'}},3500)}}},'não participo');
     const del=el('button',{class:'lnk',onclick:ev=>{const b=ev.currentTarget;if(S.armed===e.id){S.armed=null;write(async()=>{await S.db.doc('expenses/'+e.id).update({deleted:true,deletedAt:Date.now(),deletedBy:S.me||null});await logEvent('delete','"'+(e.desc||'')+'" · '+fmt(e.amount|0)+' · pago por '+name(e.paidBy));showUndo(e)})}else{S.armed=e.id;b.textContent='Apagar mesmo?';setTimeout(()=>{if(S.armed===e.id){S.armed=null;b.textContent='apagar'}},3500)}}},'apagar');
     return el('div',{class:'item'},
       el('div',{class:'ic'},cat[0]),
       el('div',{class:'body'},el('div',{class:'t'},e.desc||'(sem descrição)'),
         el('div',{class:'m'},d+' · pago por '+name(e.paidBy)+(e.by&&e.by!==e.paidBy?' · lançado por '+name(e.by):'')+' · dividido: '+who+(e.editedAt?' · editado':'')),
-        rcBtn(e),(canEdit()&&canMod(e))?[edit,del]:null),
+        rcBtn(e),(canEdit()&&canMod(e))?[edit,del]:null,canLeave?leave:null),
       el('div',{class:'v'},fmt(e.amount|0)))}));
 }
 function renderAcerto(c){
